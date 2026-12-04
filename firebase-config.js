@@ -1,12 +1,11 @@
-// MAHSR Connect: Firebase settings.
-// Paste the firebaseConfig from Firebase console > Project settings > Your apps > Web app.
-// While apiKey still says PASTE, the site runs in demo mode (accounts saved in the browser).
+// MAHSR Connect: Firebase settings (web app "mahsr-web" in project mahsr-connect).
+// This web config is public by design. Data is protected by the Realtime Database rules.
 window.FIREBASE_CONFIG = {
-  apiKey: "PASTE_YOUR_API_KEY",
-  authDomain: "YOUR-PROJECT.firebaseapp.com",
-  databaseURL: "https://YOUR-PROJECT-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "YOUR-PROJECT",
-  storageBucket: "YOUR-PROJECT.appspot.com",
-  messagingSenderId: "",
-  appId: ""
+  apiKey: "AIzaSyD5bRvyZZRys79THPkgeWBVyhmh5OGNNc4",
+  authDomain: "mahsr-connect.firebaseapp.com",
+  databaseURL: "https://mahsr-connect-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "mahsr-connect",
+  storageBucket: "mahsr-connect.firebasestorage.app",
+  messagingSenderId: "41378083208",
+  appId: "1:41378083208:web:7a3a201223557f19600a3d"
 };
