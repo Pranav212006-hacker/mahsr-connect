@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a2f8f">
+<meta name="description" content="MAHSR Connect: one app for the whole Mumbai–Ahmedabad bullet-train journey. Hackathon prototype.">
+<title>MAHSR Connect</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, precise, premium national rail service; feels shipped
+   IDEA: a bullet-train boarding pass that travels with you
+   PICTURE: the booking widget beside a bullet-train nose on a blue band
+   COLOUR and TYPE: deep rail blue, white, one red stripe accent; Plus Jakarta Sans
+   LAYOUT: website with top menu on desktop; app with bottom tabs on phones */
+:root{color-scheme:light;--bg:#f3f6fc;--ink:#0d1530;--mut:#4b5675;--blue:#0a2f8f;--blue2:#1747c9;--red:#e23b2e;--sky:#eaf0fd;--line:#dfe5f2;--ok:#138a4b}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,"Noto Sans Devanagari","Noto Sans Gujarati",sans-serif;overflow-x:clip}
+body.big main{zoom:1.14}
+button,input,select,textarea{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;z-index:40;background:var(--blue);color:#fff;box-shadow:0 2px 12px rgba(10,47,143,.25)}
+.top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--red) 0 22%,transparent 22%)}
+.tin{max-width:1200px;margin:0 auto;padding:0 20px;height:68px;display:flex;align-items:center;gap:14px}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:800;font-size:19px;letter-spacing:-.01em;background:none;border:0;cursor:pointer;padding:0}
+.brand svg{width:38px;height:38px}
+.brand small{display:block;font-weight:500;font-size:11px;opacity:.8;text-align:left}
+.links{display:flex;gap:4px;margin-left:18px}
+.links button{background:none;border:0;color:#dfe6ff;font-weight:600;font-size:15px;height:40px;padding:0 12px;border-radius:10px;cursor:pointer}
+.links button.on,.links button:hover{background:rgba(255,255,255,.14);color:#fff}
+.sp{flex:1}
+.ib{background:rgba(255,255,255,.14);border:0;color:#fff;height:40px;min-width:40px;border-radius:10px;padding:0 12px;cursor:pointer;position:relative;font-size:14px;font-weight:600}
+.ib .dot{position:absolute;top:-4px;right:-4px;background:var(--red);border-radius:9px;font-size:11px;min-width:18px;height:18px;line-height:18px;text-align:center}
+.ib.user{background:#fff;color:var(--blue)}
+.lang{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:10px;height:40px;padding:0 8px;font-size:14px}
+.lang option{color:#000}
+.prog{max-width:1200px;margin:0 auto;padding:12px 20px 0;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px}
+.prog div{font-size:12px;font-weight:600;color:#8a94ad}
+.prog div::before{content:"";display:block;height:4px;border-radius:2px;background:#d6dcea;margin-bottom:5px}
+.prog div.on{color:var(--blue)}.prog div.on::before{background:var(--blue)}
+.prog div.cur{color:var(--red)}.prog div.cur::before{background:var(--red)}
+main{max-width:1200px;margin:0 auto;padding:24px 20px 60px;min-height:70vh}
+.tabs{display:none}
+@media(max-width:899px){.links,.hide-m{display:none!important}
+.tin{height:58px;padding:0 12px;gap:8px}.brand{font-size:17px}.brand svg{width:32px;height:32px}
+.prog{padding:10px 12px 0;gap:3px}.prog div{font-size:0}
+main{padding:16px 14px 110px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:40;background:#fff;border-top:1px solid var(--line);height:64px}
+.tabs button{border:0;background:none;color:#6b7593;font-size:12px;font-weight:600;cursor:pointer;display:grid;place-items:center;align-content:center;gap:2px}
+.tabs button.on{color:var(--blue)}.tabs svg{width:22px;height:22px}.brand small{display:none}}
+@media(min-width:900px){.hide-d{display:none!important}}
+</style>
+<header class="top">
+  <div class="tin">
+    <button class="brand" data-a="go" data-v="home" aria-label="MAHSR Connect home"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#fff"/><path d="M5 26h20c6 0 10-2 12-5c-2-3-7-5-12-5H5z" fill="#0a2f8f"/><path d="M5 23h28" stroke="#e23b2e" stroke-width="2.5"/></svg><span>MAHSR Connect<small>Mumbai ⇄ Ahmedabad bullet train</small></span></button>
+    <nav class="links" id="links"></nav>
+    <span class="sp"></span>
+    <select class="lang" id="lang" aria-label="Alert language"><option value="en">EN</option><option value="hi">हिंदी</option><option value="mr">मराठी</option><option value="gu">ગુજરાતી</option></select>
+    <button class="ib" data-a="bell" aria-label="Notifications">Alerts<span class="dot" id="ncount" hidden>0</span></button>
+    <button class="ib user hide-m" id="ubtn" data-a="go" data-v="profile"></button>
+  </div>
+</header>
+<div class="prog" id="prog"></div>
+
+<style>
+h1{font-size:clamp(30px,4vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+h2{font-size:clamp(22px,2.4vw,28px);line-height:1.15;margin:0 0 4px;letter-spacing:-.01em}
+h3{font-size:17px;margin:0 0 8px}
+.sub{color:var(--mut);font-size:15px;margin:0 0 18px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:14px}
+.two{display:grid;gap:20px;align-items:start}
+.cols{display:grid;gap:14px}
+@media(min-width:900px){.two{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}.two.eq{grid-template-columns:repeat(2,minmax(0,1fr))}.two.rev{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}.cols{grid-template-columns:repeat(2,minmax(0,1fr))}.cols .card{margin:0}.stick{position:sticky;top:96px}}
+label.f{display:block;font-size:13px;color:var(--mut);font-weight:600;margin:0 0 4px}
+.in{width:100%;height:48px;border:1px solid #cfd8ea;border-radius:12px;padding:0 12px;font-size:16px;background:#fff;color:var(--ink)}
+textarea.in{height:90px;padding:10px 12px;resize:vertical}
+.in:focus,button:focus-visible{outline:3px solid #8fb0ff;outline-offset:1px}
+.fi{margin-bottom:12px}
+.row{display:flex;gap:10px;align-items:center}
+.btn{width:100%;height:50px;border:0;border-radius:14px;background:var(--blue);color:#fff;font-weight:700;font-size:16px;cursor:pointer}
+.btn:hover{background:var(--blue2)}
+.btn:disabled{background:#9aa7c6;cursor:not-allowed}
+.btn.alt{background:#fff;color:var(--blue);border:1.5px solid var(--blue)}
+.btn.alt:hover{background:var(--sky)}
+.btn.red{background:var(--red)}
+.btn.sm{height:44px;font-size:14px}
+.lnk{background:none;border:0;color:var(--blue);font-weight:700;cursor:pointer;padding:8px 0;min-height:40px}
+.seg{display:flex;background:#e6ecf8;border-radius:12px;padding:4px}
+.seg button{flex:1;border:0;background:none;height:40px;border-radius:9px;font-weight:600;color:var(--mut);cursor:pointer}
+.seg button.on{background:#fff;color:var(--blue);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.swap{width:44px;height:44px;border-radius:50%;border:1px solid #cfd8ea;background:#fff;cursor:pointer;color:var(--blue);font-weight:800;flex:none;margin-top:20px}
+.note{font-size:13px;color:var(--mut)}
+.err{font-size:13px;color:#b3261b;min-height:18px;margin:4px 0}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:20px;background:var(--sky);color:var(--blue);white-space:nowrap}
+.tag.r{background:#fde7e5;color:#b3261b}.tag.g{background:#e3f5ea;color:var(--ok)}.tag.y{background:#fff3d6;color:#8a5a00}
+.kv{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:5px 0}
+.kv b{white-space:nowrap}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.chips.w{flex-wrap:wrap}
+.chip{flex:none;border:1px solid #cfd8ea;background:#fff;border-radius:20px;min-height:40px;padding:0 14px;font-weight:600;cursor:pointer;color:var(--ink);font-size:14px}
+.chip.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.banner{background:#fff3d6;color:#8a5a00;border-radius:12px;padding:10px 14px;font-size:14px;font-weight:600;margin-bottom:14px}
+.demo{background:#fff8e6;border:1px dashed #e0b44c;border-radius:12px;padding:10px 14px;font-size:14px;margin:12px 0}
+.tog{display:flex;justify-content:space-between;align-items:center;padding:8px 0;gap:10px;cursor:pointer}
+.tog input{width:22px;height:22px}
+</style>
+<main id="scr"></main>
+
+<style>
+.hero{background:var(--blue);color:#fff;border-radius:24px;overflow:hidden;position:relative;margin-bottom:22px}
+.hero .hin{display:grid;gap:20px;padding:clamp(18px,3vw,36px);position:relative;z-index:1}
+@media(min-width:900px){.hero .hin{grid-template-columns:minmax(0,1fr) 440px;align-items:center}}
+.hero h1{color:#fff}
+.hero p{color:#cdd8ff;font-size:17px;margin:0 0 16px;max-width:46ch}
+.hero .art{width:100%;max-width:560px;display:block}
+.hero .card{color:var(--ink);margin:0;box-shadow:0 20px 50px -20px rgba(0,0,0,.5)}
+.hero .facts{display:flex;gap:22px;flex-wrap:wrap;margin-top:14px}
+.hero .facts b{display:block;font-size:22px;color:#fff}
+.hero .facts span{font-size:13px;color:#cdd8ff}
+.svc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(min-width:700px){.svc{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}}
+.svc button{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 6px;display:grid;justify-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer;min-height:96px}
+.svc button:hover{border-color:var(--blue);box-shadow:0 6px 16px -8px rgba(10,47,143,.4)}
+.svc button span{width:44px;height:44px;border-radius:12px;background:var(--sky);color:var(--blue);display:grid;place-items:center}
+.svc button.sos span{background:#fde7e5;color:var(--red)}
+.pass{background:var(--blue);color:#fff;border-radius:20px;overflow:hidden}
+.pass .top2{padding:18px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.pass .code{font-size:30px;font-weight:800;letter-spacing:-.02em}
+.pass .mid{background:#fff;color:var(--ink);padding:16px 18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;border-top:2px dashed #9aa7c6}
+.pass .mid small{display:block;font-size:12px;color:var(--mut)}
+.pass .mid b{font-size:15px}
+.qr{background:#fff;color:var(--ink);display:grid;place-items:center;padding:8px 16px 20px}
+.qr svg{width:180px;height:180px}
+.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 14px}
+.tr .t{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.big{font-size:26px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+.line{flex:1;height:2px;background:repeating-linear-gradient(90deg,#9aa7c6 0 6px,transparent 6px 10px);margin:0 6px;position:relative;top:-6px}
+.meter{height:6px;border-radius:3px;background:#e6ecf8;overflow:hidden;margin-top:4px}
+.meter b{display:block;height:100%;background:var(--ok)}
+details summary{cursor:pointer;color:var(--blue);font-size:13px;font-weight:600;margin-top:6px}
+.seats{display:grid;gap:6px;justify-content:center;margin:12px 0}
+.st{width:42px;height:42px;border-radius:9px 9px 6px 6px;border:1.5px solid #b8c4de;background:#fff;font-size:12px;font-weight:700;cursor:pointer;color:var(--ink)}
+.st.x{background:#d6dcea;border-color:#d6dcea;color:#8a94ad;cursor:not-allowed}
+.st.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.aisle{width:18px}
+.legend{display:flex;gap:14px;justify-content:center;font-size:12px;color:var(--mut)}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px;border:1.5px solid #b8c4de}
+.legend .l2::before{background:var(--blue);border-color:var(--blue)}.legend .l3::before{background:#d6dcea;border-color:#d6dcea}
+.steps{list-style:none;margin:0;padding:0}
+.steps li{display:flex;gap:12px;padding:0 0 18px;position:relative}
+.steps li::before{content:"";position:absolute;left:15px;top:32px;bottom:0;width:2px;background:#cfd8ea}
+.steps li:last-child::before{display:none}
+.steps .n{width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:800;font-size:14px;background:#e6ecf8;color:var(--mut);z-index:1}
+.steps li.done .n{background:var(--ok);color:#fff}
+.steps li.cur .n{background:var(--red);color:#fff;box-shadow:0 0 0 5px #fde0dd}
+.steps li.cur b{color:var(--red)}
+.steps small{display:block;color:var(--mut);font-size:13px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fac{background:var(--sky);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600;color:var(--blue)}
+.fac small{display:block;font-weight:500;color:var(--mut);font-size:12px}
+.plat{display:flex;gap:4px;margin:10px 0 4px}
+.plat i{flex:1;height:34px;border-radius:6px;background:#e6ecf8;font-style:normal;font-size:12px;display:grid;place-items:center;font-weight:700;color:var(--mut)}
+.plat i.on{background:var(--red);color:#fff}
+.count{font-size:44px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.route{position:relative;margin:8px 0 8px 8px;padding-left:34px}
+.route .rail{position:absolute;left:10px;top:10px;bottom:10px;width:4px;background:#d6dcea;border-radius:2px}
+.route .done{position:absolute;left:10px;top:10px;width:4px;background:var(--blue);border-radius:2px;height:0}
+.route .train{position:absolute;left:2px;width:20px;height:20px;border-radius:50%;background:var(--red);border:3px solid #fff;box-shadow:0 0 0 3px rgba(226,59,46,.3);transform:translateY(-50%);transition:top .3s linear}
+.route .stp{height:50px;display:flex;align-items:center;justify-content:space-between;position:relative;font-size:15px}
+.route .stp::before{content:"";position:absolute;left:-30px;width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid #9aa7c6}
+.route .stp.p::before{border-color:var(--blue);background:var(--blue)}
+.route .stp.end b{color:var(--red)}
+.route .stp span{color:var(--mut);font-size:13px;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.stats div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px}
+.stats small{display:block;font-size:12px;color:var(--mut)}
+.stats b{font-size:clamp(16px,2vw,22px);white-space:nowrap}
+.stars button{background:none;border:0;font-size:30px;color:#cfd8ea;cursor:pointer;width:44px;height:44px}
+.stars button.on{color:#f4b400}
+.av{width:60px;height:60px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:800;font-size:22px;flex:none}
+.qty{display:flex;align-items:center;gap:8px}
+.qty button{width:36px;height:36px;border-radius:10px;border:1px solid #cfd8ea;background:#fff;font-weight:800;cursor:pointer;color:var(--blue)}
+.auth{display:grid;gap:22px;align-items:stretch}
+@media(min-width:900px){.auth{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
+.auth .side{background:var(--blue);color:#fff;border-radius:24px;padding:clamp(18px,3vw,36px);display:flex;flex-direction:column;justify-content:space-between;gap:16px}
+.auth .side h1{color:#fff}
+.auth .side ul{margin:0;padding-left:20px;color:#cdd8ff}
+.auth .side li{margin:6px 0}
+@media(max-width:899px){.auth .side ul{display:none}.auth .side h1{font-size:26px}.auth .side p{font-size:15px!important}}
+.trow{display:grid;gap:14px}
+@media(min-width:900px){.trow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.insp{border-collapse:collapse;width:100%;font-size:15px}
+.insp td{border-top:1px solid var(--line);padding:10px 10px 10px 0;vertical-align:top}
+.insp td:first-child{font-weight:700;width:34%}
+.jump{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
+.jump button{text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;min-height:48px;cursor:pointer;font-weight:700;font-size:14px;color:var(--ink)}
+.jump small{display:block;font-weight:500;color:var(--mut);font-size:12px}
+</style>
+
+<footer style="background:#0b1433;color:#c9d2ee;margin-top:20px">
+  <div style="max-width:1200px;margin:0 auto;padding:28px 20px 120px;display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));font-size:14px">
+    <div><b style="color:#fff;font-size:16px">MAHSR Connect</b><br>One journey, one app for India's first bullet train.<br><span style="opacity:.75">Prototype for NavUtkarsh × Leo Hackathon 2026 · Problem Statement 01</span></div>
+    <div><b style="color:#fff">Demo login</b><br>demo@mahsrconnect.in<br>Password Demo@123 · OTP 123456</div>
+    <div><b style="color:#fff">Help</b><br>Railway helpline 139<br>National emergency 112</div>
+    <div><b style="color:#fff">Data</b><br><span id="mode">Demo mode</span><br><span style="opacity:.75">Timetable, fares, seats and train positions are simulated.</span></div>
+  </div>
+</footer>
+
+<nav class="tabs" id="tabs"></nav>
+
+<style>
+.fab{position:fixed;right:20px;bottom:24px;z-index:35;height:50px;border:0;border-radius:25px;padding:0 20px;background:var(--red);color:#fff;font-weight:700;box-shadow:0 8px 20px rgba(226,59,46,.4);cursor:pointer}
+@media(max-width:899px){.fab{bottom:76px;right:12px;height:42px;padding:0 14px;font-size:14px}}
+.toast{position:fixed;right:16px;top:80px;width:min(420px,calc(100% - 32px));background:#0d1530;color:#fff;border-radius:16px;padding:12px 14px;font-size:15px;z-index:60;transform:translateY(-30px);opacity:0;pointer-events:none;transition:.35s;box-shadow:0 10px 30px rgba(0,0,0,.35);display:flex;gap:10px;align-items:flex-start}
+.toast.show{transform:none;opacity:1}
+.toast i{font-style:normal;background:var(--red);border-radius:8px;padding:2px 7px;font-size:11px;font-weight:800;flex:none;margin-top:3px}
+.shade{position:fixed;inset:0;background:rgba(7,13,34,.45);z-index:50;display:none}
+.shade.show{display:block}
+.sheet{position:fixed;z-index:55;background:#fff;color:var(--ink);overflow-y:auto;box-shadow:0 -10px 40px rgba(0,0,0,.25);transition:transform .3s,opacity .3s;left:0;right:0;bottom:0;max-height:85vh;border-radius:22px 22px 0 0;padding:18px 18px 28px;transform:translateY(105%)}
+.sheet.show{transform:none}
+@media(min-width:900px){.sheet{left:50%;top:50%;bottom:auto;right:auto;width:560px;max-height:80vh;border-radius:22px;transform:translate(-50%,-46%);opacity:0;pointer-events:none}.sheet.show{transform:translate(-50%,-50%);opacity:1;pointer-events:auto}}
+.sheet h2{margin:0}
+.msg{padding:8px 12px;border-radius:14px;margin:6px 0;max-width:85%;font-size:14px}
+.msg.u{background:var(--blue);color:#fff;margin-left:auto}
+.msg.b{background:#eef2fb}
+.nl{border-bottom:1px solid #edf0f7;padding:9px 0;font-size:14px}
+.nl small{color:var(--mut);display:block}
+</style>
+<button class="fab" id="fab" data-a="ai">Ask Sahayak</button>
+<div class="toast" id="toast" role="status"><i>ALERT</i><span id="tmsg"></span></div>
+<div class="shade" id="shade" data-a="close"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+
+<script src="firebase-config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+{
+const ST=[{id:'BKC',n:'Mumbai (BKC)',km:0},{id:'THN',n:'Thane',km:28},{id:'VRR',n:'Virar',km:65},{id:'BOI',n:'Boisar',km:124},{id:'VAP',n:'Vapi',km:168},{id:'BIM',n:'Bilimora',km:216},{id:'SRT',n:'Surat',km:265},{id:'BHR',n:'Bharuch',km:324},{id:'VAD',n:'Vadodara',km:397},{id:'ANA',n:'Anand',km:449},{id:'AMD',n:'Ahmedabad',km:503},{id:'SAB',n:'Sabarmati',km:508}];
+const IDX=Object.fromEntries(ST.map((s,i)=>[s.id,i]));
+const nm=id=>ST[IDX[id]].n;
+const PAT={R:{n:'Rapid',base:100,stops:['BKC','SRT','VAD','AMD','SAB'],dep:['06:00','08:30','12:00','17:30','20:00']},
+ S:{n:'Semi-fast',base:300,stops:['BKC','THN','BOI','VAP','SRT','BHR','VAD','ANA','AMD','SAB'],dep:['07:15','11:05','15:00','19:20']},
+ A:{n:'All-stop',base:500,stops:ST.map(s=>s.id),dep:['06:20','09:10','13:40','18:15']}};
+const T0=107,K=2.7;
+const FLOW=['search','results','seat','pax','ticket','nav','board','journey','arrive'];
+const VL=['Search','Select train','Seat','Pay','QR ticket','Station','Boarding','Journey','Arrive'];
+const VS=['Source to destination','Timetable, crowd, fare','Coach and seat map','Saved passengers, wallet','Change, cancel, share','Guided station route','Platform and coach','Live location, ETA','Destination alert'];
+const L={
+ en:{d30:'Your train departs in 30 minutes.',go:'Proceed to Platform {p}.',chg:'Platform changed from {a} → {b}.',brd:'Boarding has started. Coach {c}.',del:'Train is running {d} min late. New arrival {t}.',apr:'Your destination {s} is approaching.',arr:'Welcome to {s}. Exit via Gate {g}.',ast:'Assistance booked: staff will meet you at Gate {g}.',chk:'Seat check-in done. The ticket checker will not disturb you.',food:'Food order {id} confirmed. It will be served at seat {s}.',sos:'SOS sent. Help is coming to coach {c}, seat {s}.',cmp:'Complaint {id} registered and assigned to staff.',ref:'Ticket cancelled. ₹{r} refunded to your wallet.',book:'Booking confirmed. PNR {p}.'},
+ hi:{d30:'आपकी ट्रेन 30 मिनट में रवाना होगी।',go:'कृपया प्लेटफ़ॉर्म {p} पर जाएँ।',chg:'प्लेटफ़ॉर्म {a} से बदलकर {b} हो गया है।',brd:'बोर्डिंग शुरू हो गई है। कोच {c}।',del:'ट्रेन {d} मिनट देरी से चल रही है। नया आगमन समय {t}।',apr:'आपका गंतव्य {s} आने वाला है।',arr:'{s} में आपका स्वागत है। गेट {g} से बाहर निकलें।',ast:'सहायता बुक हो गई: स्टाफ आपको गेट {g} पर मिलेगा।',chk:'सीट चेक-इन हो गया। टिकट जाँचकर्ता आपको परेशान नहीं करेंगे।',food:'भोजन ऑर्डर {id} की पुष्टि हुई। यह सीट {s} पर परोसा जाएगा।',sos:'SOS भेजा गया। सहायता कोच {c}, सीट {s} पर आ रही है।',cmp:'शिकायत {id} दर्ज हुई और स्टाफ को सौंपी गई।',ref:'टिकट रद्द। ₹{r} आपके वॉलेट में वापस।',book:'बुकिंग की पुष्टि हुई। PNR {p}।'},
+ mr:{d30:'तुमची ट्रेन 30 मिनिटांत सुटेल.',go:'कृपया प्लॅटफॉर्म {p} वर जा.',chg:'प्लॅटफॉर्म {a} वरून {b} वर बदलला आहे.',brd:'बोर्डिंग सुरू झाले आहे. कोच {c}.',del:'ट्रेन {d} मिनिटे उशिराने धावत आहे. नवी आगमन वेळ {t}.',apr:'तुमचे गंतव्य स्थानक {s} जवळ येत आहे.',arr:'{s} मध्ये आपले स्वागत आहे. गेट {g} मधून बाहेर पडा.',ast:'सहाय्य बुक झाले: कर्मचारी तुम्हाला गेट {g} वर भेटतील.',chk:'सीट चेक-इन झाले. तिकीट तपासनीस तुम्हाला त्रास देणार नाहीत.',food:'जेवणाची ऑर्डर {id} निश्चित झाली. ती सीट {s} वर दिली जाईल.',sos:'SOS पाठवला. मदत कोच {c}, सीट {s} वर येत आहे.',cmp:'तक्रार {id} नोंदवली आणि कर्मचाऱ्यांकडे सोपवली.',ref:'तिकीट रद्द. ₹{r} तुमच्या वॉलेटमध्ये परत.',book:'बुकिंग निश्चित झाली. PNR {p}.'},
+ gu:{d30:'તમારી ટ્રેન 30 મિનિટમાં ઉપડશે.',go:'કૃપા કરીને પ્લેટફોર્મ {p} પર જાઓ.',chg:'પ્લેટફોર્મ {a} થી બદલીને {b} કરવામાં આવ્યું છે.',brd:'બોર્ડિંગ શરૂ થઈ ગયું છે. કોચ {c}.',del:'ટ્રેન {d} મિનિટ મોડી ચાલી રહી છે. નવો આગમન સમય {t}.',apr:'તમારું ગંતવ્ય {s} નજીક આવી રહ્યું છે.',arr:'{s} માં આપનું સ્વાગત છે. ગેટ {g} થી બહાર નીકળો.',ast:'સહાય બુક થઈ ગઈ: સ્ટાફ તમને ગેટ {g} પર મળશે.',chk:'સીટ ચેક-ઇન થઈ ગયું. ટિકિટ ચેકર તમને હેરાન નહીં કરે.',food:'ભોજન ઓર્ડર {id} કન્ફર્મ થયો. તે સીટ {s} પર પીરસવામાં આવશે.',sos:'SOS મોકલાયો. મદદ કોચ {c}, સીટ {s} પર આવી રહી છે.',cmp:'ફરિયાદ {id} નોંધાઈ અને સ્ટાફને સોંપાઈ.',ref:'ટિકિટ રદ. ₹{r} તમારા વૉલેટમાં પરત.',book:'બુકિંગ કન્ફર્મ થયું. PNR {p}.'}};
+const VOX={en:'en-IN',hi:'hi-IN',mr:'mr-IN',gu:'gu-IN'};
+const IC={home:'M3 11l9-7l9 7v9h-6v-6H9v6H3z',ticket:'M4 7h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4z',trips:'M5 4h14v16H5zM9 9h6M9 13h6',user:'M12 12a4 4 0 1 0 0-8a4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',pnr:'M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14zM16 16l4 4',live:'M12 21s-7-6.5-7-11a7 7 0 0 1 14 0c0 4.5-7 11-7 11zM12 7.5v5',food:'M5 8h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h2a2 2 0 0 1 0 4h-2M8 3v2M11 3v2',help:'M4 5h16v10H9l-5 4z',sos:'M12 3l8 3v6c0 5-3.5 8-8 9c-4.5-1-8-4-8-9V6zM12 8v5M12 16v.5',wallet:'M3 7h18v12H3zM3 7l3-3h12M16 13h2',lost:'M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2',map:'M3 6l6-2l6 2l6-2v14l-6 2l-6-2l-6 2zM9 4v14M15 6v14'};
+const ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
+const MENU=[['Veg thali',180],['Kanda poha',80],['Khaman dhokla',90],['Grilled sandwich',120],['Jain meal',190],['Masala chai',40],['Filter coffee',60],['Mineral water',20]];
+const pad=n=>String(n).padStart(2,'0');
+const fmt=m=>{m=((Math.round(m)%1440)+1440)%1440;return pad(Math.floor(m/60))+':'+pad(m%60)};
+const dur=m=>{m=Math.round(m);return Math.floor(m/60)+'h '+pad(m%60)+'m'};
+const toMin=s=>{const[a,b]=s.split(':').map(Number);return a*60+b};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}h^=h>>>15;h=Math.imul(h,2246822507);h^=h>>>13;return h>>>0};
+const rs=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()+d.getSeconds()/60};
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>ymd(new Date());
+const tomorrow=()=>{const d=new Date();d.setDate(d.getDate()+1);return ymd(d)};
+const minsTo=(date,t)=>{const[y,m,d]=date.split('-').map(Number);return(new Date(y,m-1,d)-new Date(new Date().toDateString()))/60000+t-nowMin()};
+const dshort=d=>d.split('-').reverse().slice(0,2).join('/');
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const DEMO={name:'Riya Desai',email:'demo@mahsrconnect.in',mobile:'9876543210',pw:'Demo@123'};
+const users=()=>[DEMO,...store.get('mc_users',[])];
+/* ---------- Firebase: Authentication + Realtime Database ---------- */
+const CFG=window.FIREBASE_CONFIG||null;
+const hasCfg=!!(CFG&&CFG.apiKey&&!/PASTE/i.test(CFG.apiKey)&&CFG.databaseURL);
+const FB={on:false,auth:null,db:null,ref:null,first:true,sync:''};
+const arr=v=>Array.isArray(v)?v.filter(x=>x!=null):(v?Object.values(v):[]);
+const clean=o=>JSON.parse(JSON.stringify(o));
+const loadJs=src=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=no;document.head.appendChild(e)});
+function setSync(t){FB.sync=t;const a=$('sync');if(a)a.textContent=t;const m=$('mode');if(m)m.textContent=FB.on?'Firebase Auth + Realtime Database · '+t:'Demo mode · saved in this browser'}
+const fbMsg=e=>({'auth/invalid-credential':'Wrong email or password.','auth/wrong-password':'Wrong email or password.','auth/user-not-found':'No account with this email. Please register.','auth/invalid-login-credentials':'Wrong email or password.','auth/email-already-in-use':'An account with this email already exists. Please log in.','auth/weak-password':'Password should be at least 6 characters.','auth/invalid-email':'Enter a valid email address.','auth/network-request-failed':'No internet connection. Check your network.','auth/too-many-requests':'Too many attempts. Try again in a few minutes.','auth/operation-not-allowed':'Email/Password sign-in is not enabled in the Firebase console.','PERMISSION_DENIED':'Database rules blocked this. Check the Realtime Database rules.'})[e&&e.code]||(e&&e.message)||'Something went wrong.';
+async function fbStart(){
+ if(!hasCfg){setSync('');return}
+ try{
+  if(!window.firebase){const v='https://cdn.jsdelivr.net/npm/firebase@10.12.2/';await loadJs(v+'firebase-app-compat.js');await Promise.all([loadJs(v+'firebase-auth-compat.js'),loadJs(v+'firebase-database-compat.js')])}
+  if(!firebase.apps.length)firebase.initializeApp(CFG);
+  FB.auth=firebase.auth();FB.db=firebase.database();FB.on=true;setSync('Connecting…');
+  FB.auth.onAuthStateChanged(onAuth);
+ }catch(e){FB.on=false;console.warn('Firebase could not load, running in demo mode',e);setSync('')}
+ if(S.view==='login')render();
+}
+function onAuth(u){
+ if(FB.ref){FB.ref.off();FB.ref=null}
+ if(!u){if(S.user&&S.user.cloud){S.user=null;S.view='login';S.pnr=null;S.train=null;S.list=null;stopSim();render()}setSync('Signed out');return}
+ FB.ref=FB.db.ref('users/'+u.uid);FB.first=true;
+ FB.ref.on('value',snap=>{
+  const d=snap.val()||{},p=d.profile||{};
+  S.user={name:p.name||u.displayName||(u.email||'user').split('@')[0],email:u.email||'',mobile:p.mobile||'',cloud:true,uid:u.uid};
+  S.trips=arr(d.trips);S.wallet=typeof d.wallet==='number'?d.wallet:1500;S.txns=arr(d.txns);S.saved=arr(d.saved);S.cmps=arr(d.cmps);
+  const fix={};if(!d.profile)fix.profile={name:S.user.name.slice(0,60),email:u.email||'',mobile:'',created:Date.now()};
+  if(typeof d.wallet!=='number'){fix.wallet=1500;fix.txns=[{t:'Welcome bonus (demo)',a:1500}];fix.saved=[{n:S.user.name,a:24}]}
+  if(Object.keys(fix).length)FB.ref.update(clean(fix));
+  if(!S.saved.length)S.saved=[{n:S.user.name,a:24}];if(!S.txns.length&&typeof d.wallet!=='number')S.txns=[{t:'Welcome bonus (demo)',a:1500}];
+  setSync('Synced live');
+  if(FB.first){FB.first=false;S.auth='login';S.otpSent=false;S.pending=null;if(S.view==='login')go('home');else render()}
+  else{const ae=document.activeElement;if(['home','trips','profile'].includes(S.view)&&!(ae&&/INPUT|SELECT|TEXTAREA/.test(ae.tagName)))render()}
+ },e=>setSync('Database error: '+fbMsg(e)));
+}
+function busy(b,t){if(!b)return()=>{};const o=b.textContent;b.disabled=true;b.textContent=t;return()=>{b.disabled=false;b.textContent=o}}
+async function cloudLogin(email,pw,b){
+ const done=busy(b,'Logging in…');
+ try{await FB.auth.signInWithEmailAndPassword(email,pw)}
+ catch(x){
+  if(email===DEMO.email&&pw===DEMO.pw&&/invalid|not-found/.test(x.code||'')){
+   try{const c=await FB.auth.createUserWithEmailAndPassword(DEMO.email,DEMO.pw);await c.user.updateProfile({displayName:DEMO.name});
+    await FB.db.ref('users/'+c.user.uid).update({profile:{name:DEMO.name,email:DEMO.email,mobile:DEMO.mobile,created:Date.now()},wallet:1500,txns:[{t:'Welcome bonus (demo)',a:1500}],saved:[{n:DEMO.name,a:24}]})}
+   catch(y){done();err(fbMsg(y))}
+  }else{done();err(fbMsg(x))}
+ }
+}
+async function cloudRegister(p,b){
+ const done=busy(b,'Creating account…');
+ try{const c=await FB.auth.createUserWithEmailAndPassword(p.email,p.pw);await c.user.updateProfile({displayName:p.name});
+  await FB.db.ref('users/'+c.user.uid).update({profile:{name:p.name,email:c.user.email,mobile:p.mobile,created:Date.now()},wallet:1500,txns:[{t:'Welcome bonus (demo)',a:1500}],saved:[{n:p.name,a:24}]})}
+ catch(x){done();err(fbMsg(x))}
+}
+async function cloudGoogle(b){const done=busy(b,'Opening Google…');try{await FB.auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())}catch(x){done();err(x.code==='auth/popup-blocked'?'Allow pop-ups for this site, then try again.':x.code==='auth/popup-closed-by-user'?'Google sign-in was closed.':x.code==='auth/unauthorized-domain'?'Add this website under Authentication → Settings → Authorized domains.':fbMsg(x))}}
+async function cloudReset(email){try{await FB.auth.sendPasswordResetEmail(email);err('Password reset link sent to '+email+'.')}catch(x){err(fbMsg(x))}}
+
+const S={view:'login',auth:'login',otpSent:false,pending:null,user:null,from:'THN',to:'SRT',date:tomorrow(),pax:1,cls:'STD',list:null,train:null,coach:null,seats:[],names:[],assist:false,pnr:null,plat:1,gate:1,now:0,navStep:0,stepFree:false,delay:0,delayFrom:1e9,sent:{},notes:[],lang:'en',voice:false,big:false,run:true,rating:0,chat:[],trips:[],wallet:1500,txns:[],saved:[],pay:'wallet',changing:null,cart:{},cmps:[],checked:false};
+
+function loadUser(u){S.user=u;const d=store.get('mc_data_'+u.email,null);
+ S.trips=d?d.trips:[];S.wallet=d?d.wallet:1500;S.txns=d?d.txns:[{t:'Welcome bonus (demo)',a:1500}];S.saved=d?d.saved:[{n:u.name,a:24}];S.cmps=d?d.cmps||[]:[];store.set('mc_session',u.email)}
+function save(){if(!S.user)return;const d={trips:S.trips,wallet:S.wallet,txns:S.txns,saved:S.saved,cmps:S.cmps};
+ if(S.user.cloud&&FB.ref){setSync('Saving…');FB.ref.update(clean(d)).then(()=>setSync('Synced live')).catch(e=>setSync('Save failed: '+fbMsg(e)))}
+ else store.set('mc_data_'+S.user.email,d)}
+
+function trains(from,to){
+ const up=ST[IDX[from]].km<ST[IDX[to]].km,out=[];
+ for(const p of Object.values(PAT)){
+  if(!p.stops.includes(from)||!p.stops.includes(to))continue;
+  const stops=up?p.stops.slice():p.stops.slice().reverse();
+  p.dep.forEach((d,i)=>{
+   const dep=toMin(d),num=p.base+2*i+(up?1:2);
+   const sched=stops.map((id,j)=>{const km=ST[IDX[id]].km,ch=up?km:508-km;return{id,ch,t:dep+ch*T0/508+j*K}});
+   const a=sched.find(s=>s.id===from),b=sched.find(s=>s.id===to),h=hash(num+from+to);
+   out.push({no:'HSR '+num,type:p.n,sched,a,b,seg:sched.filter(s=>s.ch>=a.ch&&s.ch<=b.ch),left:14+h%140,ontime:88+h%11,plat:1+(num%2),gate:1+h%4});
+  });
+ }
+ const o=out.sort((x,y)=>x.a.t-y.a.t),fast=Math.min(...o.map(t=>t.b.t-t.a.t));o.forEach(t=>t.fast=(t.b.t-t.a.t)===fast);return o;
+}
+const km=()=>Math.abs(ST[IDX[S.to]].km-ST[IDX[S.from]].km);
+const fare=()=>Math.round((60+2.55*km())/10)*10*(S.cls==='BUS'?1.6:1);
+const coaches=()=>S.cls==='BUS'?['C7']:['C1','C2','C3','C4','C5','C6','C8','C9','C10'];
+const layout=()=>S.cls==='BUS'?{c:['A','B','','C','D'],r:10}:{c:['A','B','C','','D','E'],r:14};
+const taken=(c,s)=>hash(S.train.no+S.date+c+s)%100<46;
+const crowd=t=>t.left>110?['Low crowd','g']:t.left>55?['Moderate','y']:['Busy','r'];
+const cur=()=>S.trips.find(t=>t.pnr===S.pnr);
+
+function notify(key,vars,once){
+ if(once&&S.sent[once])return;if(once)S.sent[once]=1;
+ let m=(L[S.lang]||L.en)[key];for(const k in vars)m=m.split('{'+k+'}').join(vars[k]);
+ S.notes.unshift({t:fmt(S.now||nowMin()),m});
+ $('tmsg').textContent=m;const t=$('toast');t.classList.add('show');clearTimeout(notify.h);notify.h=setTimeout(()=>t.classList.remove('show'),3800);
+ const c=$('ncount');c.hidden=false;c.textContent=S.notes.length;
+ if(S.voice){try{const u=new SpeechSynthesisUtterance(m);u.lang=VOX[S.lang];speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+}
+function autoSeat(){
+ S.coach=S.coach||coaches()[Math.min(2,coaches().length-1)];const lo=layout();S.seats=[];
+ for(let r=1;r<=lo.r&&S.seats.length<S.pax;r++)for(const c of lo.c){if(c&&!taken(S.coach,r+c)&&S.seats.length<S.pax)S.seats.push(r+c)}
+}
+function book(){
+ S.pnr=String(10000000+hash(S.train.no+S.seats.join()+S.date+Date.now())%89999999);S.plat=S.train.plat;S.gate=S.train.gate;S.now=S.train.a.t-45;
+ S.sent={};S.delay=0;S.delayFrom=1e9;S.navStep=0;S.checked=false;
+ S.trips.unshift({pnr:S.pnr,from:S.from,to:S.to,date:S.date,cls:S.cls,pax:S.pax,train:S.train,coach:S.coach,seats:S.seats.slice(),names:S.names.slice(0,S.pax),fare:fare()*S.pax,status:'Confirmed'});save();
+}
+function openTrip(p){const t=S.trips.find(x=>x.pnr===p);if(!t)return;Object.assign(S,{from:t.from,to:t.to,date:t.date,cls:t.cls,pax:t.pax,train:t.train,coach:t.coach,seats:t.seats.slice(),names:t.names.slice(),pnr:t.pnr,plat:t.train.plat,gate:t.train.gate,sent:{},delay:0,delayFrom:1e9,navStep:0});S.list=trains(S.from,S.to);S.now=S.train.a.t-45;go('ticket')}
+function ensure(k){
+ if(!S.user)loadUser(DEMO);
+ if(k>=1&&!S.list)S.list=trains(S.from,S.to);
+ if(k>=2&&!S.train){S.train=S.list.find(t=>minsTo(S.date,t.a.t)>0)||S.list[0];S.coach=null;S.seats=[]}
+ if(k>=3&&S.seats.length<S.pax)autoSeat();
+ if(k>=4&&!S.pnr){S.names=S.names.length?S.names:[S.user.name];book()}
+}
+function go(v){
+ const k=FLOW.indexOf(v);if(v!=='login')ensure(k);
+ if(v!=='journey')stopSim();
+ if(v==='nav'){S.now=Math.max(S.now,S.train.a.t-30);notify('d30',{},'d30');setTimeout(()=>notify('go',{p:S.plat},'go'),1800)}
+ if(v==='board')S.now=Math.max(S.now,S.train.a.t-12);
+ S.view=v;closeSheet();render();window.scrollTo(0,0);
+}
+const eff=t=>t>=S.delayFrom?t+S.delay:t;
+function pos(){
+ const sg=S.train.seg,n=sg.length;
+ if(S.now<=eff(sg[0].t))return{i:0,f:0};
+ for(let i=0;i<n-1;i++){const a=eff(sg[i].t),b=eff(sg[i+1].t);if(S.now<b)return{i,f:Math.max(0,(S.now-a)/(b-a))}}
+ return{i:n-1,f:0};
+}
+
+const trainArt=`<svg class="art" viewBox="0 0 320 110" aria-hidden="true"><circle cx="270" cy="22" r="40" fill="#1747c9"/><circle cx="270" cy="22" r="22" fill="#2a5be0"/><path d="M0 92H320" stroke="#fff" stroke-opacity=".35" stroke-width="2"/><path d="M0 98H320" stroke="#fff" stroke-opacity=".2" stroke-width="2" stroke-dasharray="10 8"/><path d="M-10 84H210C258 84 296 76 316 62C298 48 262 40 214 40H-10Z" fill="#fff"/><path d="M-10 50H212C240 50 262 54 280 60H-10Z" fill="#0d1530" opacity=".85"/><path d="M-10 70H300" stroke="#e23b2e" stroke-width="4"/><path d="M40 84V50M90 84V50M140 84V50" stroke="#d6dcea" stroke-width="2"/><path d="M-10 84H210C258 84 296 76 316 62" fill="none" stroke="#b8c4de" stroke-width="2"/></svg>`;
+const opts=sel=>ST.map(s=>`<option value="${s.id}"${s.id===sel?' selected':''}>${s.n}</option>`).join('');
+const searchForm=()=>`<h3>Book a bullet-train ticket</h3><div class="row"><div style="flex:1"><label class="f" for="from">From</label><select class="in" id="from">${opts(S.from)}</select></div>
+<button class="swap" data-a="swap" aria-label="Swap stations">⇅</button><div style="flex:1"><label class="f" for="to">To</label><select class="in" id="to">${opts(S.to)}</select></div></div>
+<div class="row" style="margin-top:12px"><div style="flex:1"><label class="f" for="date">Date</label><input class="in" type="date" id="date" value="${S.date}" min="${today()}"></div>
+<div style="width:130px"><label class="f">Passengers</label><div class="seg"><button data-a="pax-" aria-label="Fewer">−</button><button class="on" style="flex:1.3">${S.pax}</button><button data-a="pax+" aria-label="More">+</button></div></div></div>
+<div style="margin-top:12px"><label class="f">Class</label><div class="seg"><button data-a="cls" data-v="STD" class="${S.cls==='STD'?'on':''}">Standard</button><button data-a="cls" data-v="BUS" class="${S.cls==='BUS'?'on':''}">Business</button></div></div>
+<p class="err" id="err"></p><button class="btn" data-a="search">Search trains</button>`;
+const SVCS=[['ticket','Book ticket','book'],['pnr','PNR status','pnr'],['live','Live trains','track'],['food','Food to seat','food'],['help','Help and complaint','help'],['sos','SOS','sos'],['wallet','Wallet','wallet'],['lost','Lost and found','lost'],['map','Station guide','station']];
+
+const V={};
+V.login=()=>{const a=S.auth;return `<div class="auth"><div class="side"><div><h1>India's first bullet train, in one app.</h1><p style="color:#cdd8ff;font-size:17px;margin:0 0 14px">Book, find your platform, board and track your train live, Mumbai to Ahmedabad in under two hours.</p>
+<ul><li>QR ticket that works offline</li><li>Guided route inside the station</li><li>Live journey mode and arrival alerts</li><li>Alerts in English, हिंदी, मराठी, ગુજરાતી</li></ul></div>${trainArt}</div>
+<div class="card" style="margin:0"><h2>${a==='register'?'Create your account':'Welcome aboard'}</h2><p class="sub">${a==='register'?'It takes less than a minute.':'Log in to book and manage your trips.'}</p>
+<p class="tag ${FB.on?'g':'y'}" style="margin:0 0 12px">${FB.on?'Secure login with Firebase Authentication':'Demo mode: accounts saved in this browser'}</p>
+<div class="seg" style="margin-bottom:14px"><button data-a="auth" data-v="login" class="${a!=='register'?'on':''}">Login</button><button data-a="auth" data-v="register" class="${a==='register'?'on':''}">Register</button></div>
+${a==='login'?`<div class="fi"><label class="f" for="lid">Email or mobile</label><input class="in" id="lid" autocomplete="username" placeholder="you@example.com"></div>
+<div class="fi"><label class="f" for="lpw">Password</label><input class="in" id="lpw" type="password" autocomplete="current-password" placeholder="Password"></div>
+<p class="err" id="err"></p><button class="btn" data-a="login">Login</button>
+<button class="btn alt" style="margin-top:10px" data-a="demofill">Autofill demo account</button>${FB.on?'<button class="btn alt" style="margin-top:10px" data-a="google">Continue with Google</button>':''}
+<div class="row" style="justify-content:space-between;flex-wrap:wrap"><button class="lnk" data-a="auth" data-v="otp">Login with OTP</button><button class="lnk" data-a="forgot">Forgot password?</button><button class="lnk" data-a="guest">Continue as guest</button></div>`:''}
+${a==='otp'?`<div class="fi"><label class="f" for="omob">Mobile number</label><input class="in" id="omob" inputmode="numeric" maxlength="10" placeholder="10-digit mobile" value="${S.otpSent?esc(S.pending||''):''}"></div>
+${S.otpSent?`<div class="fi"><label class="f" for="otp">Enter OTP</label><input class="in" id="otp" inputmode="numeric" maxlength="6" placeholder="6-digit OTP"></div>`:''}
+<p class="err" id="err"></p><button class="btn" data-a="${S.otpSent?'otpverify':'otpsend'}">${S.otpSent?'Verify and login':'Send OTP'}</button>
+<button class="btn alt" style="margin-top:10px" data-a="demootp">Autofill demo mobile and OTP</button><button class="lnk" data-a="auth" data-v="login">Use password instead</button>`:''}
+${a==='register'?(S.otpSent?`<p class="sub">We sent an OTP to ${esc(S.pending.mobile)}.</p><div class="fi"><label class="f" for="otp">Enter OTP</label><input class="in" id="otp" inputmode="numeric" maxlength="6"></div><p class="err" id="err"></p><button class="btn" data-a="regverify">Verify and create account</button><button class="btn alt" style="margin-top:10px" data-a="fillotp">Autofill demo OTP</button>`:
+`<div class="trow"><div class="fi"><label class="f" for="rn">Full name</label><input class="in" id="rn" autocomplete="name"></div>
+<div class="fi"><label class="f" for="rm">Mobile</label><input class="in" id="rm" inputmode="numeric" maxlength="10"></div></div>
+<div class="fi"><label class="f" for="re">Email</label><input class="in" id="re" type="email" autocomplete="email"></div>
+<div class="fi"><label class="f" for="rp">Password</label><input class="in" id="rp" type="password" autocomplete="new-password" placeholder="At least 6 characters with a number"></div>
+<label class="row note" style="gap:8px;cursor:pointer"><input type="checkbox" id="rt" style="width:20px;height:20px"> I agree to the terms and privacy policy</label>
+<p class="err" id="err"></p><button class="btn" data-a="register">Send OTP</button><button class="btn alt" style="margin-top:10px" data-a="regfill">Autofill demo details</button>`):''}
+<div class="demo"><b>Demo account</b> · demo@mahsrconnect.in · Demo@123<br>Mobile 9876543210 · OTP 123456</div></div></div>`};
+
+V.home=()=>{const up=S.trips.find(t=>t.status==='Confirmed'),h=new Date().getHours();
+return `<section class="hero"><div class="hin"><div><p style="margin:0 0 4px;font-weight:600">${h<12?'Good morning':h<17?'Good afternoon':'Good evening'}, ${esc(S.user.name.split(' ')[0])}</p><h1>Mumbai to Ahmedabad in under two hours</h1><p>Book your seat, find your platform and follow your bullet train live, all in one place.</p>${trainArt}
+<div class="facts"><div><b>508 km</b><span>corridor</span></div><div><b>12</b><span>stations</span></div><div><b>320 km/h</b><span>top speed</span></div><div><b>1h 58m</b><span>Rapid service</span></div></div></div>
+<div class="card">${searchForm()}</div></div></section>
+<div class="two">
+<div><div class="row" style="justify-content:space-between;margin-bottom:10px"><h2>Services</h2><button class="chip" data-a="svc" data-v="wallet">Wallet ${rs(S.wallet)}</button></div>
+<div class="svc">${SVCS.map(s=>`<button data-a="svc" data-v="${s[2]}" class="${s[2]==='sos'?'sos':''}"><span>${ic(s[0])}</span>${s[1]}</button>`).join('')}</div>
+<h2 style="margin-top:22px">Popular routes</h2><div class="chips w" style="margin-top:8px">${[['THN','SRT'],['BKC','AMD'],['BOI','VAD'],['SRT','BKC'],['VAP','AMD'],['THN','SAB']].map(r=>`<button class="chip" data-a="route" data-v="${r.join('-')}">${nm(r[0]).replace(' (BKC)','')} → ${nm(r[1])}</button>`).join('')}</div></div>
+<div>${up?`<h2 style="margin-bottom:10px">Upcoming trip</h2><div class="pass"><div class="top2"><div><small>${nm(up.from)}</small><div class="code">${fmt(up.train.a.t)}</div></div><div style="text-align:center;font-size:13px">${up.train.no}<br>${dshort(up.date)}</div><div style="text-align:right"><small>${nm(up.to)}</small><div class="code">${fmt(up.train.b.t)}</div></div></div>
+<div style="background:#fff;padding:12px"><button class="btn sm" data-a="trip" data-v="${up.pnr}">Open ticket</button></div></div>`:`<div class="card"><h3>No upcoming trips</h3><p class="note" style="margin:0">Search above to book your first bullet-train ride.</p></div>`}
+<div class="card" style="margin-top:14px"><h3>Why MAHSR Connect</h3><div class="kv"><span>Predicted on-time chance</span><b>every train</b></div><div class="kv"><span>Free train change</span><b>till 30 min before</b></div><div class="kv"><span>Alert languages</span><b>4</b></div><p class="note" style="margin:6px 0 0">Sample data: simulated timetable, fares and live positions.</p></div></div></div>`};
+
+V.search=()=>`${S.changing?`<div class="banner">Changing PNR ${S.changing}: free until 30 min before departure.</div>`:''}<div class="two"><div class="card">${searchForm()}</div>
+<div class="card"><h3>Corridor at a glance</h3><div class="kv"><span>Length</span><b>508 km · 12 stations</b></div><div class="kv"><span>Rapid service</span><b>1h 58m</b></div><div class="kv"><span>All-stop service</span><b>2h 17m</b></div><div class="kv"><span>Classes</span><b>Standard · Business</b></div><p class="note" style="margin:8px 0 0">${ST.map(s=>s.n).join(' · ')}</p></div></div>`;
+
+V.results=()=>{const f=fare();return `${S.changing?`<div class="banner">Pick a new train for PNR ${S.changing}.</div>`:''}<div class="row" style="justify-content:space-between;flex-wrap:wrap;margin-bottom:14px"><div><h2>${nm(S.from)} → ${nm(S.to)}</h2><p class="sub" style="margin:0">${S.list.length} trains · ${dshort(S.date)} · ${S.pax} passenger${S.pax>1?'s':''} · ${S.cls==='BUS'?'Business':'Standard'}</p></div><button class="btn alt sm" style="width:auto;padding:0 18px" data-a="go" data-v="search">Modify search</button></div>
+${S.list.length?'':'<div class="card">No service stops at both stations. Try another station pair.</div>'}
+<div class="cols">${S.list.map((t,i)=>{const c=crowd(t),gone=minsTo(S.date,t.a.t)<0;return `<div class="card tr"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><span><span class="tag ${t.type==='Rapid'?'r':''}">${t.type}</span> ${t.fast?'<span class="tag g">Fastest</span>':''}</span><span class="note">${t.no}</span></div>
+<div class="t" style="margin-top:8px"><span class="big">${fmt(t.a.t)}</span><span class="line"></span><span class="note">${dur(t.b.t-t.a.t)}</span><span class="line"></span><span class="big">${fmt(t.b.t)}</span></div>
+<div class="row" style="justify-content:space-between;font-size:14px"><span>${nm(S.from)}</span><span>${nm(S.to)}</span></div>
+<div class="kv"><span>On-time chance (predicted)</span><b>${t.ontime}%</b></div><div class="meter"><b style="width:${t.ontime}%"></b></div>
+<div class="kv" style="margin-top:4px"><span>Expected crowd</span><span class="tag ${c[1]}">${c[0]}</span></div>
+<details><summary>${t.seg.length-2} intermediate stop${t.seg.length===3?'':'s'}</summary>${t.seg.slice(1,-1).map(s=>`<div class="kv"><span>${nm(s.id)}</span><b>${fmt(s.t)}</b></div>`).join('')||'<p class="note">Non-stop</p>'}</details>
+<div class="row" style="margin-top:10px"><div style="flex:1"><b style="font-size:19px">${rs(f)}</b><div class="note">${t.left} seats left</div></div><button class="btn" style="width:auto;padding:0 22px" data-a="pick" data-v="${i}" ${gone?'disabled':''}>${gone?'Departed':'Select'}</button></div></div>`}).join('')}</div>`};
+
+V.seat=()=>{const lo=layout();if(!S.coach)S.coach=coaches()[Math.min(2,coaches().length-1)];
+const cols=lo.c.map(c=>c?'42px':'18px').join(' ');let g='';
+for(let r=1;r<=lo.r;r++)for(const c of lo.c){if(!c){g+=`<span class="aisle"></span>`;continue}const id=r+c,x=taken(S.coach,id),on=S.seats.includes(id);
+g+=`<button class="st${x?' x':''}${on?' on':''}" ${x?'disabled':''} data-a="seatp" data-v="${id}" aria-label="Seat ${id}">${id}</button>`}
+return `<h2>Choose your seat</h2><p class="sub">${S.train.no} · ${nm(S.from)} ${fmt(S.train.a.t)} → ${nm(S.to)} ${fmt(S.train.b.t)}</p>
+<div class="two"><div class="card"><div class="chips">${coaches().map(c=>`<button class="chip${c===S.coach?' on':''}" data-a="coach" data-v="${c}">Coach ${c}</button>`).join('')}</div>
+<div class="legend" style="margin-top:12px"><span>Free</span><span class="l2">Yours</span><span class="l3">Booked</span></div>
+<p class="note" style="text-align:center;margin:8px 0 0">Front of coach ↑ · ${S.cls==='BUS'?'2+2 Business':'3+2 Standard'} · window seats A and ${S.cls==='BUS'?'D':'E'}</p>
+<div class="seats" style="grid-template-columns:${cols}">${g}</div></div>
+<div class="card stick"><h3>Your selection</h3><div class="kv"><span>Coach</span><b>${S.coach}</b></div><div class="kv"><span>Seats</span><b>${S.seats.join(', ')||'None yet'}</b></div><div class="kv"><span>Fare</span><b>${rs(fare()*S.pax)}</b></div>
+<button class="btn alt" style="margin:12px 0 10px" data-a="autoseat">Auto-pick best seats together</button>
+<button class="btn" data-a="topax" ${S.seats.length===S.pax?'':'disabled'}>Continue · ${S.seats.length}/${S.pax} selected</button></div></div>`};
+
+V.pax=()=>{const f=fare(),tot=f*S.pax,old=S.changing?(S.trips.find(t=>t.pnr===S.changing)||{}).fare||0:0,due=Math.max(0,tot-old);
+return `<h2>Passenger details and payment</h2><p class="sub">${S.train.no} · Coach ${S.coach} · Seat ${S.seats.join(', ')}</p><div class="two"><div>
+<div class="card"><h3>Saved passengers</h3><div class="chips w">${S.saved.map((p,i)=>`<button class="chip" data-a="usesaved" data-v="${i}">${esc(p.n)} (${p.a})</button>`).join('')}</div></div>
+${S.seats.map((s,i)=>`<div class="card"><label class="f" for="nm${i}">Passenger ${i+1} name (seat ${s})</label><input class="in" id="nm${i}" data-i="${i}" value="${esc(S.names[i]||'')}" placeholder="Full name" autocomplete="name"></div>`).join('')}
+<div class="card"><label class="row" style="gap:10px;cursor:pointer"><input type="checkbox" id="assist" ${S.assist?'checked':''} style="width:22px;height:22px"> <span><b>Need assistance?</b><br><span class="note">Wheelchair, visual or hearing support at the station</span></span></label></div></div>
+<div class="card stick"><h3>Fare summary</h3><div class="kv"><span>Fare × ${S.pax}</span><b>${rs(tot)}</b></div>${S.changing?`<div class="kv"><span>Already paid (old ticket)</span><b>− ${rs(Math.min(old,tot))}</b></div>`:''}<div class="kv"><span>Convenience fee</span><b>₹0</b></div><div class="kv" style="font-size:17px;border-top:1px solid var(--line);margin-top:6px;padding-top:8px"><span><b>To pay</b></span><b>${rs(due)}</b></div>
+<label class="f" style="margin-top:12px">Pay with</label><div class="seg"><button data-a="paym" data-v="wallet" class="${S.pay==='wallet'?'on':''}">Wallet ${rs(S.wallet)}</button><button data-a="paym" data-v="upi" class="${S.pay==='upi'?'on':''}">UPI</button><button data-a="paym" data-v="card" class="${S.pay==='card'?'on':''}">Card</button></div>
+<p class="err" id="err"></p><button class="btn" data-a="pay">Pay ${rs(due)} (demo)</button></div></div>`};
+
+function qr(txt){try{const q=qrcode(0,'M');q.addData(txt);q.make();return q.createSvgTag({cellSize:4,margin:0,scalable:true})}catch(e){return `<div style="padding:30px;border:2px dashed #9aa7c6;border-radius:12px;font-weight:800">PNR ${S.pnr}</div>`}}
+V.ticket=()=>{const t=S.train,tr=cur()||{status:'Confirmed'},co2=Math.round(km()*0.12*S.pax),ok=tr.status==='Confirmed';return `<h2>${ok?'Booking confirmed':'Ticket '+tr.status.toLowerCase()}</h2><p class="sub">Show this QR at the ticket gate. It also works offline.</p>
+<div class="two rev"><div class="pass"><div class="top2"><div><small>${nm(S.from)}</small><div class="code">${fmt(t.a.t)}</div></div><div style="text-align:center;font-size:13px">${t.no}<br>${dur(t.b.t-t.a.t)}</div><div style="text-align:right"><small>${nm(S.to)}</small><div class="code">${fmt(t.b.t)}</div></div></div>
+<div class="mid"><div><small>PNR</small><b>${S.pnr}</b></div><div><small>Coach</small><b>${S.coach}</b></div><div><small>Seat</small><b>${S.seats.join(', ')}</b></div><div><small>Platform</small><b>${S.plat}</b></div><div><small>Gate</small><b>${S.gate}</b></div><div><small>Date</small><b>${dshort(S.date)}</b></div></div>
+<div class="qr">${ok?qr(['MAHSR',S.pnr,t.no,S.from+'-'+S.to,S.date,S.coach+'/'+S.seats.join('.')].join('|')):'<b style="color:#b3261b;padding:30px">'+tr.status+'</b>'}<p class="note" style="margin:6px 0 0">${S.names.filter(Boolean).map(esc).join(', ')||'Passenger'}</p></div></div>
+<div>${ok?`<div class="acts"><button class="btn alt sm" data-a="change">Change train</button><button class="btn alt sm" data-a="cancel">Cancel ticket</button><button class="btn alt sm" data-a="share">Copy ticket</button><button class="btn alt sm" data-a="svc" data-v="food">Order food</button></div>
+<div class="card"><div class="kv"><span>Departure</span><b>${S.date.split('-').reverse().join('/')} · ${fmt(t.a.t)}</b></div><div class="kv"><span>Reminders set</span><b>30 min · platform · arrival</b></div><div class="kv"><span>CO₂ saved vs car (estimate)</span><b>${co2} kg</b></div></div>
+<button class="btn" data-a="go" data-v="nav">Guide me through the station</button>`:'<button class="btn" data-a="go" data-v="search">Book another trip</button>'}</div></div>`};
+
+const NAV=()=>[['Entry · Gate '+S.gate,'Drop-off and taxi bay on the east side'],['QR ticket gate','Scan your boarding pass'],['Security check','Bags through the scanner, about 3 min'],['Concourse','Waiting lounge, food court, washrooms'],[(S.stepFree?'Lift':'Escalator')+' to Platform '+S.plat,S.stepFree?'Step-free route, lift L2':'Or lift L2 for step-free access'],['Coach marker '+S.coach,'Stand at the floor sign for '+S.coach],['Seat '+S.seats.join(', '),'Luggage rack above, charging point under the seat']];
+V.nav=()=>`<h2>Station navigation</h2><p class="sub">${nm(S.from)} station · step ${S.navStep+1} of 7</p><div class="two">
+<div class="card"><ol class="steps">${NAV().map((s,i)=>`<li class="${i<S.navStep?'done':i===S.navStep?'cur':''}"><span class="n">${i<S.navStep?'✓':i+1}</span><div><b>${s[0]}</b><small>${s[1]}</small></div></li>`).join('')}</ol>
+<button class="btn" data-a="navnext">${S.navStep<6?'Next step':'Go to boarding'}</button></div>
+<div><div class="card"><label class="tog"><span><b>Step-free route</b><br><span class="note">Lifts and ramps only</span></span><input type="checkbox" id="stepfree" ${S.stepFree?'checked':''}></label>
+<button class="btn alt" style="margin-top:6px" data-a="assist">Request wheelchair assistance</button></div>
+<div class="card"><h3>Facilities</h3><div class="grid2"><div class="fac">Washrooms<small>Concourse, both ends</small></div><div class="fac">Food court<small>Concourse level</small></div><div class="fac">Waiting lounge<small>Near Gate ${S.gate}</small></div><div class="fac">Baby care<small>Next to medical room</small></div><div class="fac">Parking<small>Basement level</small></div><div class="fac">Taxi and auto<small>East exit bay</small></div></div></div></div></div>`;
+
+V.board=()=>{const t=S.train,m=Math.max(0,Math.round(t.a.t-S.now)),ci=['C1','C2','C3','C4','C5','C6','C7','C8','C9','C10'].indexOf(S.coach);
+return `<h2>Platform and boarding</h2><p class="sub">${t.no} to ${nm(t.sched[t.sched.length-1].id)}</p><div class="two">
+<div class="card"><div class="row" style="justify-content:space-between"><div><span class="note">Departs in</span><div class="count">${m} min</div></div><div style="text-align:right"><span class="note">Platform</span><div class="count" style="color:var(--red)">${S.plat}</div></div></div>
+<div class="kv" style="margin-top:10px"><span>Gate</span><b>${S.gate}</b></div><div class="kv"><span>Boarding status</span><b>${S.sent.brd?'<span class="tag g">Boarding now</span>':'<span class="tag">Opens 10 min before</span>'}</b></div>
+<p class="note" style="margin:12px 0 0">Coach position on the platform</p><div class="plat">${['C1','C2','C3','C4','C5','C6','C7','C8','C9','C10'].map(c=>`<i class="${c===S.coach?'on':''}">${c}</i>`).join('')}</div>
+<p class="note">Stand at marker ${S.coach} · ${ci<5?'towards the Mumbai end':'towards the Ahmedabad end'}</p></div>
+<div><button class="btn alt" data-a="pchange" style="margin-bottom:10px">Simulate platform change</button>
+<button class="btn alt" data-a="startb" style="margin-bottom:10px">Start boarding</button>
+<button class="btn" data-a="go" data-v="journey">I'm on board · start journey mode</button></div></div>`};
+
+V.journey=()=>{const sg=S.train.seg;return `<h2>Journey mode</h2><p class="sub" id="jclock"></p><div class="two">
+<div class="card"><div class="row" style="justify-content:space-between"><b>${nm(S.from)} → ${nm(S.to)}</b><span id="jdel" class="tag g">On time</span></div>
+<div class="route" id="route"><div class="rail"></div><div class="done" id="rdone"></div>${sg.map((s,i)=>`<div class="stp${i===sg.length-1?' end':''}"><b>${nm(s.id)}</b><span data-t="${i}">${fmt(eff(s.t))}</span></div>`).join('')}<div class="train" id="rtrain"></div></div></div>
+<div><div class="stats"><div><small>Speed</small><b id="jspd"></b></div><div><small>Next stop</small><b id="jnext" style="font-size:15px"></b></div><div><small>ETA</small><b id="jeta"></b></div></div>
+<div class="acts"><button class="btn alt sm" data-a="checkin">${S.checked?'Checked in ✓':'Seat check-in'}</button><button class="btn alt sm" data-a="svc" data-v="food">Order food</button><button class="btn alt sm" data-a="svc" data-v="help">Report issue</button><button class="btn red sm" data-a="svc" data-v="sos">SOS</button></div>
+<div class="card"><div class="kv"><span>Your seat</span><b>Coach ${S.coach} · ${S.seats.join(', ')}</b></div><div class="kv"><span>PNR</span><b>${S.pnr}</b></div></div>
+<div class="row"><button class="btn alt sm" data-a="run">${S.run?'Pause':'Resume'}</button><button class="btn alt sm" data-a="skip">+15 min</button></div>
+<button class="btn red" style="margin-top:10px" data-a="delay">Simulate 4-min delay</button></div></div>`};
+
+V.arrive=()=>`<h2>Welcome to ${nm(S.to)}</h2><p class="sub">Arrived at ${fmt(eff(S.train.b.t))} · ${S.train.no}</p><div class="two eq"><div>
+<div class="card"><div class="kv"><span>Exit</span><b>Gate ${1+hash(S.to)%4}</b></div><div class="kv"><span>Distance travelled</span><b>${km()} km</b></div><div class="kv"><span>Time on board</span><b>${dur(eff(S.train.b.t)-S.train.a.t)}</b></div><div class="kv"><span>CO₂ saved vs car (estimate)</span><b>${Math.round(km()*0.12*S.pax)} kg</b></div></div>
+<div class="card"><h3>Rate your journey</h3><div class="stars">${[1,2,3,4,5].map(n=>`<button data-a="rate" data-v="${n}" class="${n<=S.rating?'on':''}" aria-label="${n} stars">★</button>`).join('')}</div>${S.rating?'<p class="note">Thanks! Your feedback helps improve the service.</p>':''}</div></div>
+<div><div class="card"><h3>Onward travel</h3><div class="grid2"><div class="fac">Taxi and auto<small>Arrival bay, ground level</small></div><div class="fac">City bus<small>Feeder stop at the exit</small></div><div class="fac">Parking pickup<small>Basement level</small></div><div class="fac">Help desk<small>Concourse</small></div></div></div>
+<button class="btn" data-a="restart">Plan a return trip</button></div></div>`;
+
+V.trips=()=>`<div class="row" style="justify-content:space-between;flex-wrap:wrap;margin-bottom:14px"><div><h2>My trips</h2><p class="sub" style="margin:0">${S.trips.length} booking${S.trips.length===1?'':'s'} on this account</p></div><button class="btn sm" style="width:auto;padding:0 18px" data-a="go" data-v="search">Book a ticket</button></div>
+<div class="cols">${S.trips.length?S.trips.map(t=>`<button class="card" style="width:100%;text-align:left;cursor:pointer;font:inherit;color:inherit" data-a="trip" data-v="${t.pnr}"><div class="row" style="justify-content:space-between"><b>${nm(t.from)} → ${nm(t.to)}</b><span class="tag ${t.status==='Confirmed'?'g':t.status==='Completed'?'':'r'}">${t.status}</span></div>
+<div class="kv"><span>${t.train.no} · ${t.date.split('-').reverse().join('/')}</span><b>${fmt(t.train.a.t)}</b></div><div class="kv"><span>PNR ${t.pnr} · ${t.coach} ${t.seats.join(', ')}</span><b>${rs(t.fare)}</b></div></button>`).join(''):'<div class="card">No trips yet. Book your first bullet-train ride.</div>'}</div>`;
+
+V.profile=()=>{const u=S.user;return `<div class="row" style="margin-bottom:18px"><div class="av">${esc(u.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase())}</div><div><h2>${esc(u.name)}</h2><span class="note">${esc(u.email)} · ${esc(u.mobile)}</span></div></div>
+<div class="two eq"><div><div class="card"><div class="kv"><span>Wallet balance</span><b>${rs(S.wallet)}</b></div><button class="btn alt sm" style="margin-top:6px" data-a="topup">Add ₹500 (demo)</button></div>
+<div class="card"><h3>Saved passengers</h3>${S.saved.map((p,i)=>`<div class="kv" style="align-items:center"><span>${esc(p.n)}, ${p.a}</span><button class="lnk" data-a="delsaved" data-v="${i}">Remove</button></div>`).join('')}
+<div class="row" style="margin-top:6px"><input class="in" id="spn" placeholder="Name"><input class="in" id="spa" placeholder="Age" inputmode="numeric" style="width:90px"></div><button class="btn alt sm" style="margin-top:8px" data-a="addsaved">Add passenger</button></div></div>
+<div><div class="card"><h3>Settings</h3>
+<label class="tog"><span>Alert language</span><select class="in" id="lang2" style="width:150px;height:42px">${[['en','English'],['hi','हिंदी'],['mr','मराठी'],['gu','ગુજરાતી']].map(l=>`<option value="${l[0]}"${S.lang===l[0]?' selected':''}>${l[1]}</option>`).join('')}</select></label>
+<label class="tog"><span>Read alerts aloud</span><input type="checkbox" id="voice" ${S.voice?'checked':''}></label>
+<label class="tog"><span>Large text</span><input type="checkbox" id="bigtxt" ${S.big?'checked':''}></label></div>
+<div class="card"><h3>Account and data</h3><div class="kv"><span>Login</span><b>${u.cloud?'Firebase Authentication':'Demo (this browser)'}</b></div><div class="kv"><span>Storage</span><b>${u.cloud?'Firebase Realtime Database':'localStorage'}</b></div>${u.cloud?`<div class="kv"><span>Sync</span><b id="sync">${esc(FB.sync)}</b></div><p class="note" style="margin:6px 0 0">Log in on another device and your trips, wallet and passengers update live.</p>`:''}</div>
+<button class="btn red" data-a="logout">Log out</button></div></div>`};
+
+V.about=()=>`<h1>About this prototype</h1><p class="sub" style="font-size:17px;max-width:70ch">MAHSR Connect is a passenger super-app for India's first bullet train. Plan → Book → Navigate → Board → Travel → Arrive, plus every service a passenger needs on the way. Built for NavUtkarsh × Leo Hackathon 2026, Problem Statement 01.</p>
+<div class="demo" style="display:inline-block">Demo login: <b>demo@mahsrconnect.in</b> · <b>Demo@123</b> · OTP <b>123456</b></div>
+<h2 style="margin-top:14px">Jump to any step</h2><div class="jump" style="margin:10px 0 24px"><button data-a="logout">0. Login / register<small>Demo autofill</small></button><button data-a="go" data-v="home">Home<small>Services hub</small></button>${FLOW.map((v,i)=>`<button data-a="go" data-v="${v}">${i+1}. ${VL[i]}<small>${VS[i]}</small></button>`).join('')}</div>
+<div class="two eq"><div class="card"><h2>Best ideas from rail apps around the world</h2><table class="insp"><tr><td>India · IRCTC</td><td>Saved passenger list, clear refund slabs, food delivered to your seat</td></tr><tr><td>India · RailOne</td><td>Every service in one app: booking, PNR, live train, food, help, wallet</td></tr><tr><td>Japan · Shinkansen apps</td><td>Ticketless QR boarding, free change to another train, lost and found</td></tr><tr><td>Germany · DB Navigator</td><td>Coach position on the platform, seat self check-in</td></tr><tr><td>Our additions</td><td>Alerts in 4 languages with voice, on-time prediction, crowd level, step-free route, SOS, CO₂ saved, Sahayak assistant</td></tr></table></div>
+<div class="card"><h2>Try these</h2><ul style="padding-left:20px;margin:0;color:var(--mut)"><li>Switch the alert language at the top, then trigger any alert.</li><li>Boarding: “Simulate platform change”.</li><li>Journey mode: add a delay and watch the ETA update.</li><li>Home: Live trains shows every bullet train by the real clock.</li><li>Ticket: change train, or cancel and get a refund to your wallet.</li><li>Open on a phone: the site becomes an app with bottom tabs.</li></ul>
+<p class="note" style="margin-top:12px">Sample data: timetable, fares, seats, platforms and train positions are simulated, as the hackathon brief allows. Stations and distances follow the 508 km, 12-station MAHSR corridor.</p></div></div>`;
+
+let sim=null;
+function stopSim(){clearInterval(sim);sim=null}
+function startSim(){stopSim();if(S.now<S.train.a.t)S.now=S.train.a.t;sim=setInterval(()=>{if(S.run){S.now+=0.5;tick()}},180);tick()}
+function tick(){
+ if(S.view!=='journey'||!$('route'))return;
+ const sg=S.train.seg,n=sg.length,p=pos(),end=eff(S.train.b.t);
+ const top=n>1?((p.i+p.f)/(n-1))*100:0,h=$('route').clientHeight-20;
+ $('rtrain').style.top=(10+h*top/100)+'px';$('rdone').style.height=(h*top/100)+'px';
+ document.querySelectorAll('.route .stp').forEach((el,i)=>el.classList.toggle('p',i<=p.i));
+ document.querySelectorAll('.route [data-t]').forEach(el=>{el.textContent=fmt(eff(sg[+el.dataset.t].t))});
+ const nx=sg[Math.min(n-1,p.i+1)];
+ $('jspd').textContent=(S.now>=end?0:Math.round(320*Math.min(1,Math.sin(Math.PI*p.f)*2.4)))+' km/h';
+ $('jnext').textContent=nm(nx.id);$('jeta').textContent=fmt(end);
+ $('jclock').textContent='Live · '+fmt(S.now)+' · '+Math.max(0,Math.round(end-S.now))+' min to '+nm(S.to);
+ const d=$('jdel');d.textContent=S.delay?S.delay+' min late':'On time';d.className='tag '+(S.delay?'r':'g');
+ if(end-S.now<=8)notify('apr',{s:nm(S.to)},'apr');
+ if(S.now>=end){stopSim();S.now=end;const tr=cur();if(tr){tr.status='Completed';save()}notify('arr',{s:nm(S.to),g:1+hash(S.to)%4},'arr');setTimeout(()=>go('arrive'),1200)}
+}
+
+function render(){
+ const k=FLOW.indexOf(S.view),inApp=S.view!=='login';
+ document.body.classList.toggle('big',S.big);
+ $('scr').innerHTML=V[S.view]();
+ $('prog').innerHTML=k>=0?FLOW.map((v,i)=>`<div class="${i===k?'cur':i<k?'on':''}">${i+1}. ${VL[i]}</div>`).join(''):'';
+ const tab=k>=0?'search':S.view;
+ $('links').innerHTML=inApp?[['home','Home'],['search','Book ticket'],['trips','My trips'],['about','About']].map(t=>`<button data-a="go" data-v="${t[0]}" class="${tab===t[0]?'on':''}">${t[1]}</button>`).join('')+`<button data-a="svc" data-v="track">Live trains</button><button data-a="svc" data-v="pnr">PNR status</button>`:'';
+ $('tabs').innerHTML=inApp?[['home','home','Home'],['search','ticket','Book'],['trips','trips','Trips'],['profile','user','Profile']].map(t=>`<button data-a="go" data-v="${t[0]}" class="${tab===t[0]?'on':''}">${ic(t[1])}${t[2]}</button>`).join(''):'';
+ $('tabs').style.display=inApp?'':'none';$('fab').style.display=inApp?'':'none';
+ const ub=$('ubtn');ub.textContent=inApp?S.user.name.split(' ')[0]:'Login';ub.classList.toggle('on',S.view==='profile');
+ if(S.view==='journey')startSim();
+}
+
+function sheet(html){$('sheet').innerHTML=html;$('sheet').classList.add('show');$('shade').classList.add('show')}
+function closeSheet(){$('sheet').classList.remove('show');$('shade').classList.remove('show')}
+const head=t=>`<div class="row" style="justify-content:space-between;margin-bottom:12px"><h2>${t}</h2><button class="chip" data-a="close">Close</button></div>`;
+const needTrip=()=>{if(S.pnr&&cur()&&cur().status==='Confirmed')return true;sheet(head('Book first')+'<p>This service works with a confirmed ticket.</p><button class="btn" data-a="go" data-v="search">Book a ticket</button>');return false};
+function bell(){sheet(head('Alerts')+`<label class="tog"><span>Read alerts aloud (voice)</span><input type="checkbox" id="voice" ${S.voice?'checked':''}></label>
+${S.notes.length?S.notes.map(n=>`<div class="nl">${esc(n.m)}<small>${n.t}</small></div>`).join(''):'<p class="note">No alerts yet. Book a ticket and they will appear here.</p>'}`)}
+const SV={};
+SV.book=()=>go('search');
+SV.station=()=>go('nav');
+SV.pnr=()=>sheet(head('PNR status')+`<div class="row"><input class="in" id="pnrq" inputmode="numeric" placeholder="8-digit PNR" value="${S.trips[0]?S.trips[0].pnr:''}"><button class="btn" style="width:110px" data-a="pnrgo">Check</button></div><div id="pnrr" style="margin-top:12px"></div>`);
+function pnrShow(){const q=$('pnrq').value.trim(),t=S.trips.find(x=>x.pnr===q);
+ $('pnrr').innerHTML=t?`<div class="card"><div class="row" style="justify-content:space-between"><b>${t.train.no}</b><span class="tag ${t.status==='Confirmed'?'g':'r'}">${t.status}</span></div><div class="kv"><span>${nm(t.from)} → ${nm(t.to)}</span><b>${fmt(t.train.a.t)}</b></div><div class="kv"><span>Date</span><b>${t.date.split('-').reverse().join('/')}</b></div>${t.names.map((n,i)=>`<div class="kv"><span>${esc(n||'Passenger '+(i+1))}</span><b>CNF · ${t.coach}/${t.seats[i]}</b></div>`).join('')}<div class="kv"><span>Platform</span><b>${t.train.plat} (expected)</b></div></div>`:'<p class="err">No booking found for this PNR.</p>'}
+SV.track=()=>{const n=nowMin(),rk=t=>n>t.sched[t.sched.length-1].t?2:n<t.sched[0].t?1:0,all=[...trains('BKC','SAB'),...trains('SAB','BKC')].sort((a,b)=>rk(a)-rk(b)||a.sched[0].t-b.sched[0].t);
+ sheet(head('Live trains')+`<p class="note">All bullet trains right now, by your device clock (${fmt(n)}). Simulated positions.</p>${all.map(t=>{const sc=t.sched,f=sc[0],l=sc[sc.length-1];let st,tg;
+ if(n<f.t){st='Starts '+nm(f.id)+' at '+fmt(f.t);tg=['Not started','']}else if(n>l.t){st='Reached '+nm(l.id)+' at '+fmt(l.t);tg=['Completed','g']}else{const i=sc.findIndex(s=>s.t>n);st='Between '+nm(sc[i-1].id)+' and '+nm(sc[i].id)+' · next '+fmt(sc[i].t);tg=['Running','r']}
+ return `<div class="nl"><div class="row" style="justify-content:space-between"><b>${t.no} · ${t.type}</b><span class="tag ${tg[1]}">${tg[0]}</span></div><small>${nm(f.id)} → ${nm(l.id)} · ${st}</small></div>`}).join('')}`)};
+SV.food=()=>{if(!needTrip())return;const tot=MENU.reduce((s,m,i)=>s+(S.cart[i]||0)*m[1],0);
+ sheet(head('Food to your seat')+`<p class="note">Delivered to coach ${S.coach}, seat ${S.seats[0]}. Pay from wallet (${rs(S.wallet)}).</p>${MENU.map((m,i)=>`<div class="kv" style="align-items:center"><span>${m[0]}<br><span class="note">${rs(m[1])}</span></span><span class="qty"><button data-a="q-" data-v="${i}" aria-label="Less">−</button><b>${S.cart[i]||0}</b><button data-a="q+" data-v="${i}" aria-label="More">+</button></span></div>`).join('')}
+<p class="err" id="ferr"></p><button class="btn" data-a="order" ${tot?'':'disabled'}>Place order · ${rs(tot)}</button>`)};
+SV.help=()=>sheet(head('Help and complaint')+`<p class="note">Complaints go straight to on-board and station staff.</p><div class="chips w" id="cats">${['Cleanliness','Medical','Security','Seat or coach','Food','Staff behaviour','Other'].map((c,i)=>`<button class="chip${i===0?' on':''}" data-a="cat">${c}</button>`).join('')}</div>
+<label class="f" for="cdesc" style="margin-top:10px">Describe the issue</label><textarea class="in" id="cdesc" placeholder="For example: AC not working in coach C3"></textarea><p class="err" id="cerr"></p><button class="btn" data-a="cmp">Submit complaint</button>
+${S.cmps.length?'<h3 style="margin:16px 0 4px">Your complaints</h3>'+S.cmps.map(c=>`<div class="nl"><b>${c.id} · ${esc(c.cat)}</b> <span class="tag y">${c.st}</span><small>${esc(c.d)}</small></div>`).join(''):''}`);
+SV.sos=()=>sheet(head('Emergency SOS')+`<p class="note">Sends your train, coach, seat and live location to on-board staff and the control room (demo).</p>
+<div class="grid2">${['Medical','Security','Women safety','Fire or smoke'].map(c=>`<button class="btn red" data-a="sosgo">${c}</button>`).join('')}</div>
+<div class="card" style="margin-top:12px"><div class="kv"><span>Railway helpline</span><b>139</b></div><div class="kv"><span>National emergency</span><b>112</b></div></div>`);
+SV.wallet=()=>sheet(head('Wallet')+`<div class="count">${rs(S.wallet)}</div><p class="note">Pay for tickets and food in one tap. Refunds come back here instantly.</p><button class="btn alt sm" data-a="topup">Add ₹500 (demo)</button>
+<h3 style="margin:16px 0 4px">Transactions</h3>${S.txns.map(t=>`<div class="kv"><span>${esc(t.t)}</span><b style="color:${t.a<0?'#b3261b':'#138a4b'}">${t.a<0?'−':'+'}${rs(Math.abs(t.a))}</b></div>`).join('')}`);
+SV.lost=()=>sheet(head('Lost and found')+`<div class="fi"><label class="f" for="litem">What did you lose?</label><input class="in" id="litem" placeholder="For example: black backpack"></div><div class="fi"><label class="f" for="lwhere">Where?</label><input class="in" id="lwhere" value="${S.pnr?'Coach '+S.coach+', seat '+S.seats[0]+', '+S.train.no:''}" placeholder="Coach, seat or station"></div><p class="err" id="lerr"></p><button class="btn" data-a="lostgo">Report lost item</button><div id="lres"></div>`);
+function cancelSheet(){const t=cur(),m=minsTo(t.date,t.train.a.t),pct=m>1440?90:m>240?75:m>30?50:0,ref=Math.round(t.fare*pct/100);
+ sheet(head('Cancel ticket')+`<table style="width:100%;font-size:14px;border-collapse:collapse">${[['More than 24 h before departure','90%'],['4 to 24 h before','75%'],['30 min to 4 h before','50%'],['Less than 30 min','No refund']].map(r=>`<tr><td style="padding:7px 0;border-bottom:1px solid #edf0f7">${r[0]}</td><td style="text-align:right;font-weight:700;border-bottom:1px solid #edf0f7">${r[1]}</td></tr>`).join('')}</table>
+<div class="card" style="margin-top:12px"><div class="kv"><span>Paid</span><b>${rs(t.fare)}</b></div><div class="kv"><span>Refund now (${pct}%)</span><b>${rs(ref)}</b></div><p class="note" style="margin:4px 0 0">Refund goes to your wallet instantly. Tip: “Change train” is free instead.</p></div>
+<button class="btn red" data-a="cancelok" data-v="${ref}">Confirm cancellation</button>`)}
+function reply(q){q=q.toLowerCase();const t=S.train,b=S.pnr;
+ if(/plat|gate|प्ल|પ્લ/.test(q))return b?`${t.no} leaves from Platform ${S.plat}, Gate ${S.gate}. Stand at coach marker ${S.coach}.`:'Book a ticket first and I will track your platform and gate.';
+ if(/late|delay|status|time|eta|उशी|देर/.test(q))return b?`${t.no} is ${S.delay?'running '+S.delay+' min late':'on time'}. Arrival at ${nm(S.to)}: ${fmt(eff(t.b.t))}.`:'Pick a train and I will show its live status.';
+ if(/wheel|lift|assist|disab|ramp/.test(q))return 'Turn on the step-free route in Station navigation. You can also request wheelchair assistance and staff will meet you at your gate.';
+ if(/taxi|cab|auto|park|bus|metro/.test(q))return 'Taxi and auto bays are at the exit, parking is in the basement and feeder buses stop outside.';
+ if(/cancel|refund/.test(q))return 'Open your ticket and tap Cancel. Refund is 90% more than 24 h before, 75% within 24 h, 50% within 4 h. Changing train is free until 30 min before.';
+ if(/seat|coach/.test(q))return b?`You are in coach ${S.coach}, seat ${S.seats.join(', ')}.`:'Choose your seat on the seat map after selecting a train.';
+ if(/food|eat|hungry|meal|tea|chai/.test(q))return 'Tap Order food on your ticket or in journey mode. It is served at your seat.';
+ if(/wash|toilet/.test(q))return 'Washrooms are at both ends of the concourse and in every coach.';
+ return 'I can help with platform and gate, delays, your seat, food, refunds, accessibility and onward travel.';}
+function ai(){sheet(head('Sahayak · travel assistant')+`<div id="chat">${(S.chat.length?S.chat:[{w:'b',m:'Hi! Ask me about your platform, delays, seat, food, refunds or taxis.'}]).map(c=>`<div class="msg ${c.w}">${esc(c.m)}</div>`).join('')}</div>
+<div class="chips" style="margin:8px 0">${['Which platform?','Is my train late?','Refund rules','Wheelchair help'].map(s=>`<button class="chip" data-a="ask" data-v="${s}">${s}</button>`).join('')}</div>
+<form id="aif" class="row"><input class="in" id="aiq" placeholder="Type a question" autocomplete="off"><button class="btn" style="width:90px">Ask</button></form>`)}
+function ask(q){if(!q.trim())return;S.chat.push({w:'u',m:q},{w:'b',m:reply(q)});ai();const s=$('sheet');s.scrollTop=s.scrollHeight}
+const err=(m,id)=>{const e=$(id||'err');if(e)e.textContent=m};
+const val=id=>($(id)?$(id).value.trim():'');
+const findUser=id=>users().find(u=>u.email.toLowerCase()===id.toLowerCase()||u.mobile===id.replace(/\D/g,''));
+function enter(u){loadUser(u);S.auth='login';S.otpSent=false;S.pending=null;go('home')}
+
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v;
+ if(a==='go'){if(!S.user&&v!=='login'){S.view='login';render();return}go(v)}
+ else if(a==='auth'){S.auth=v;S.otpSent=false;S.pending=null;render()}
+ else if(a==='demofill'){$('lid').value=DEMO.email;$('lpw').value=DEMO.pw;err('')}
+ else if(a==='login'&&FB.on){const id=val('lid'),pw=$('lpw').value;if(!id||!pw)return err('Enter your email and password.');const em=id.includes('@')?id:(id.replace(/\D/g,'')===DEMO.mobile?DEMO.email:'');if(!em)return err('Please log in with your email address.');cloudLogin(em,pw,b)}
+ else if(a==='google'&&FB.on)cloudGoogle(b);
+ else if(a==='forgot'){const id=val('lid');if(!id.includes('@'))return err('Type your email above, then tap Forgot password.');if(FB.on)cloudReset(id);else err('Demo mode: use the demo account (Demo@123).')}
+ else if(a==='login'){const u=findUser(val('lid'));if(!val('lid')||!val('lpw'))return err('Enter your email or mobile and password.');if(!u||u.pw!==$('lpw').value)return err('Wrong email/mobile or password. Try the demo account.');enter(u)}
+ else if(a==='guest')enter({name:'Guest Traveller',email:'guest@mahsrconnect.in',mobile:'0000000000',pw:''});
+ else if(a==='otpsend'){const m=val('omob').replace(/\D/g,'');if(m.length!==10)return err('Enter a 10-digit mobile number.');if(!findUser(m))return err('No account with this mobile. Register first or use 9876543210.');S.pending=m;S.otpSent=true;render();err('OTP sent (demo OTP is 123456).')}
+ else if(a==='demootp'){if(!S.otpSent){S.pending=DEMO.mobile;S.otpSent=true;render()}$('omob').value=DEMO.mobile;$('otp').value='123456'}
+ else if(a==='otpverify'){if(val('otp')!=='123456')return err('Wrong OTP. The demo OTP is 123456.');const u=findUser(S.pending);if(FB.on){if(u&&u.email===DEMO.email)cloudLogin(DEMO.email,DEMO.pw,b);else err('OTP login works for the demo account here. Please use email login.')}else enter(u)}
+ else if(a==='regfill'){$('rn').value='Aarav Patil';$('rm').value='9123456780';$('re').value='aarav.demo@mahsrconnect.in';$('rp').value='Aarav@123';$('rt').checked=true}
+ else if(a==='register'){const n=val('rn'),m=val('rm').replace(/\D/g,''),em=val('re'),pw=$('rp').value;
+  if(n.length<3)return err('Enter your full name.');if(m.length!==10)return err('Enter a 10-digit mobile number.');if(!/^\S+@\S+\.\S+$/.test(em))return err('Enter a valid email.');
+  if(pw.length<6||!/\d/.test(pw))return err('Password needs 6+ characters and a number.');if(!$('rt').checked)return err('Please accept the terms.');if(FB.on?em.toLowerCase()===DEMO.email:(findUser(em)||findUser(m)))return err('An account already exists. Please log in.');
+  S.pending={name:n,mobile:m,email:em,pw};S.otpSent=true;render()}
+ else if(a==='fillotp')$('otp').value='123456';
+ else if(a==='regverify'&&FB.on){if(val('otp')!=='123456')return err('Wrong OTP. The demo OTP is 123456.');cloudRegister(S.pending,b)}
+ else if(a==='regverify'){if(val('otp')!=='123456')return err('Wrong OTP. The demo OTP is 123456.');store.set('mc_users',[...store.get('mc_users',[]),S.pending]);enter(S.pending)}
+ else if(a==='logout'){if(S.user&&S.user.cloud&&FB.auth)FB.auth.signOut();S.user=null;S.view='login';S.auth='login';S.pnr=null;S.train=null;S.list=null;S.seats=[];stopSim();store.set('mc_session',null);closeSheet();render();window.scrollTo(0,0)}
+ else if(a==='swap'){[S.from,S.to]=[S.to,S.from];render()}
+ else if(a==='route'){[S.from,S.to]=v.split('-');S.list=trains(S.from,S.to);S.train=null;S.pnr=null;S.seats=[];S.coach=null;go('results')}
+ else if(a==='pax-'||a==='pax+'){S.pax=Math.min(4,Math.max(1,S.pax+(a==='pax+'?1:-1)));render()}
+ else if(a==='cls'){S.cls=v;render()}
+ else if(a==='search'){if(S.from===S.to)return err('Choose two different stations.');S.list=trains(S.from,S.to);S.train=null;if(!S.changing)S.pnr=null;S.seats=[];S.coach=null;go('results')}
+ else if(a==='pick'){S.train=S.list[+v];S.seats=[];S.coach=null;if(!S.changing)S.pnr=null;go('seat')}
+ else if(a==='coach'){S.coach=v;S.seats=[];render()}
+ else if(a==='autoseat'){S.seats=[];autoSeat();render()}
+ else if(a==='seatp'){const i=S.seats.indexOf(v);if(i>=0)S.seats.splice(i,1);else{if(S.seats.length>=S.pax)S.seats.shift();S.seats.push(v)}render()}
+ else if(a==='topax'){S.names=S.names.slice(0,S.pax);go('pax')}
+ else if(a==='usesaved'){const p=S.saved[+v];let i=S.names.findIndex((n,j)=>j<S.pax&&!n);if(i<0)i=S.names.length<S.pax?S.names.length:0;S.names[i]=p.n;render()}
+ else if(a==='paym'){S.pay=v;render()}
+ else if(a==='pay'){for(let i=0;i<S.pax;i++)if(!(S.names[i]||'').trim())return err('Enter a name for every passenger.');
+  const old=S.changing?S.trips.find(t=>t.pnr===S.changing):null,due=Math.max(0,fare()*S.pax-(old?old.fare:0));
+  if(S.pay==='wallet'&&due>S.wallet)return err('Not enough wallet balance. Add money or pay by UPI.');
+  if(S.pay==='wallet'&&due){S.wallet-=due;S.txns.unshift({t:'Ticket '+nm(S.from)+' → '+nm(S.to),a:-due})}
+  if(old)old.status='Changed';S.changing=null;S.pnr=null;ensure(4);notify('book',{p:S.pnr});go('ticket')}
+ else if(a==='trip')openTrip(v);
+ else if(a==='change'){S.changing=S.pnr;S.list=trains(S.from,S.to);go('results')}
+ else if(a==='cancel')cancelSheet();
+ else if(a==='cancelok'){const t=cur(),r=+v;t.status='Cancelled';S.wallet+=r;S.txns.unshift({t:'Refund PNR '+t.pnr,a:r});save();notify('ref',{r:r.toLocaleString('en-IN')});closeSheet();render()}
+ else if(a==='share'){const t=S.train,txt=`MAHSR Connect ticket\nPNR ${S.pnr} · ${t.no}\n${nm(S.from)} ${fmt(t.a.t)} → ${nm(S.to)} ${fmt(t.b.t)}\n${S.date} · Coach ${S.coach} · Seat ${S.seats.join(', ')} · Platform ${S.plat}`;
+  try{navigator.clipboard.writeText(txt).then(()=>{b.textContent='Copied ✓'},()=>{b.textContent='Copy blocked'})}catch(x){b.textContent='Copy blocked'}}
+ else if(a==='navnext'){if(S.navStep<6){S.navStep++;render()}else go('board')}
+ else if(a==='assist')notify('ast',{g:S.gate});
+ else if(a==='pchange'){const o=S.plat;S.plat=o===1?2:1;notify('chg',{a:o,b:S.plat});render()}
+ else if(a==='startb'){notify('brd',{c:S.coach},'brd');render()}
+ else if(a==='checkin'){S.checked=true;notify('chk',{});b.textContent='Checked in ✓'}
+ else if(a==='run'){S.run=!S.run;b.textContent=S.run?'Pause':'Resume'}
+ else if(a==='skip'){S.now+=15;tick()}
+ else if(a==='delay'){if(S.delayFrom>1e8)S.delayFrom=S.now;S.delay+=4;tick();notify('del',{d:S.delay,t:fmt(eff(S.train.b.t))})}
+ else if(a==='rate'){S.rating=+v;render()}
+ else if(a==='restart'){[S.from,S.to]=[S.to,S.from];S.list=null;S.train=null;S.pnr=null;S.seats=[];S.navStep=0;S.rating=0;go('search')}
+ else if(a==='bell')bell();
+ else if(a==='ai')ai();
+ else if(a==='ask')ask(v);
+ else if(a==='close')closeSheet();
+ else if(a==='svc'){if(!S.user){S.view='login';render();return}SV[v]()}
+ else if(a==='pnrgo')pnrShow();
+ else if(a==='q+'||a==='q-'){S.cart[v]=Math.max(0,(S.cart[v]||0)+(a==='q+'?1:-1));SV.food()}
+ else if(a==='order'){const tot=MENU.reduce((s,m,i)=>s+(S.cart[i]||0)*m[1],0);if(tot>S.wallet)return err('Not enough wallet balance.','ferr');S.wallet-=tot;S.txns.unshift({t:'Food order',a:-tot});S.cart={};save();closeSheet();notify('food',{id:'F'+(hash(Date.now())%9000+1000),s:S.coach+'/'+S.seats[0]})}
+ else if(a==='cat'){document.querySelectorAll('#cats .chip').forEach(c=>c.classList.toggle('on',c===b))}
+ else if(a==='cmp'){const d=val('cdesc');if(d.length<5)return err('Please describe the issue.','cerr');const id='C'+(hash(Date.now())%90000+10000),cat=(document.querySelector('#cats .chip.on')||{}).textContent||'Other';S.cmps.unshift({id,cat,d,st:'Assigned'});save();notify('cmp',{id});SV.help()}
+ else if(a==='sosgo'){closeSheet();notify('sos',{c:S.coach||'-',s:(S.seats[0]||'-')})}
+ else if(a==='topup'){S.wallet+=500;S.txns.unshift({t:'Added money (demo)',a:500});save();if($('sheet').classList.contains('show'))SV.wallet();else render()}
+ else if(a==='lostgo'){if(val('litem').length<3)return err('Describe the item.','lerr');$('lres').innerHTML=`<div class="card" style="margin-top:12px"><b>Report LF${hash(Date.now())%90000+10000} filed</b><p class="note" style="margin:4px 0 0">Staff will search ${esc(val('lwhere')||'the train')} and message you. Items are kept at the destination station for 7 days.</p></div>`}
+ else if(a==='addsaved'){const n=val('spn'),ag=parseInt(val('spa'),10);if(n.length<2||!(ag>0&&ag<120))return;S.saved.push({n,a:ag});save();render()}
+ else if(a==='delsaved'){S.saved.splice(+v,1);save();render()}
+});
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.id==='from')S.from=t.value;else if(t.id==='to')S.to=t.value;else if(t.id==='date')S.date=t.value||tomorrow();
+ else if(t.id==='assist')S.assist=t.checked;else if(t.id==='stepfree'){S.stepFree=t.checked;render()}
+ else if(t.id==='voice')S.voice=t.checked;else if(t.id==='bigtxt'){S.big=t.checked;render()}
+ else if(t.id==='lang'||t.id==='lang2'){S.lang=t.value;$('lang').value=t.value}});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.i!==undefined&&t.id.startsWith('nm'))S.names[+t.dataset.i]=t.value});
+document.addEventListener('submit',e=>{if(e.target.id==='aif'){e.preventDefault();ask($('aiq').value)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+const ses=!hasCfg&&store.get('mc_session',null),su=ses&&users().find(u=>u.email===ses);
+if(su){loadUser(su);S.view='home'}
+render();setSync('');fbStart();
+}
+</script>
+</body>
+</html>
